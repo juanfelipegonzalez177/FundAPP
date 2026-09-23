@@ -8,12 +8,52 @@ import Link from 'next/link';
 import { useNotif } from '../../context/NotifContext';
 
 export const RegisterForm = () => {
-  const { register, handleSubmit, formState: { errors } } = useForm<RegisterDTO>();
+  const { register, handleSubmit, formState: { errors } } = useForm<RegisterDTO>({
+    mode: 'onTouched'
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const router = useRouter();
   const { notify } = useNotif();
+
+  const nombreRegister = register('nombrecompleto', {
+    required: 'El nombre es requerido',
+    minLength: {
+      value: 3,
+      message: 'El nombre debe tener al menos 3 caracteres'
+    },
+    pattern: {
+      value: /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]+$/,
+      message: 'El nombre solo debe contener letras'
+    }
+  });
+
+  const docRegister = register('numerodocumento', {
+    validate: (val) => {
+      if (!val || val.trim() === '') return true;
+      if (!/^\d+$/.test(val)) return 'El documento solo debe contener números';
+      if (val.length < 6) return 'El documento debe tener al menos 6 dígitos';
+      if (val.length > 12) return 'El documento no puede superar los 12 dígitos';
+      return true;
+    }
+  });
+
+  const emailRegister = register('email', {
+    required: 'El correo electrónico es requerido',
+    pattern: {
+      value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+      message: 'Ingrese un correo electrónico válido'
+    }
+  });
+
+  const passwordRegister = register('password', {
+    required: 'La contraseña es requerida',
+    minLength: {
+      value: 8,
+      message: 'La contraseña debe tener al menos 8 caracteres'
+    }
+  });
 
   const onSubmit = async (data: RegisterDTO) => {
     setSubmitting(true);
@@ -45,7 +85,27 @@ export const RegisterForm = () => {
         type="text"
         placeholder="Juan Pérez"
         error={errors.nombrecompleto?.message}
-        {...register('nombrecompleto', { required: 'El nombre es requerido' })}
+        name={nombreRegister.name}
+        ref={nombreRegister.ref}
+        onBlur={nombreRegister.onBlur}
+        onChange={(e) => {
+          e.target.value = e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]/g, '');
+          nombreRegister.onChange(e);
+        }}
+        onKeyDown={(e) => {
+          if (
+            e.ctrlKey ||
+            e.metaKey ||
+            e.key === 'Dead' ||
+            e.key === 'Unidentified' ||
+            ['Backspace', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Delete', ' '].includes(e.key)
+          ) {
+            return;
+          }
+          if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s]$/.test(e.key)) {
+            e.preventDefault();
+          }
+        }}
       />
 
       <Input
@@ -53,7 +113,25 @@ export const RegisterForm = () => {
         type="text"
         placeholder="12345678"
         error={errors.numerodocumento?.message}
-        {...register('numerodocumento')}
+        name={docRegister.name}
+        ref={docRegister.ref}
+        onBlur={docRegister.onBlur}
+        onChange={(e) => {
+          e.target.value = e.target.value.replace(/[^0-9]/g, '');
+          docRegister.onChange(e);
+        }}
+        onKeyDown={(e) => {
+          if (
+            e.ctrlKey ||
+            e.metaKey ||
+            ['Backspace', 'Tab', 'Enter', 'ArrowLeft', 'ArrowRight', 'Delete'].includes(e.key)
+          ) {
+            return;
+          }
+          if (!/^[0-9]$/.test(e.key)) {
+            e.preventDefault();
+          }
+        }}
       />
 
       <Input
@@ -61,7 +139,18 @@ export const RegisterForm = () => {
         type="email"
         placeholder="ejemplo@correo.com"
         error={errors.email?.message}
-        {...register('email', { required: 'El correo es requerido' })}
+        name={emailRegister.name}
+        ref={emailRegister.ref}
+        onBlur={emailRegister.onBlur}
+        onChange={(e) => {
+          e.target.value = e.target.value.trim();
+          emailRegister.onChange(e);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === ' ') {
+            e.preventDefault();
+          }
+        }}
       />
 
       <div className="relative">
@@ -70,7 +159,7 @@ export const RegisterForm = () => {
           type={showPassword ? 'text' : 'password'}
           placeholder="••••••••"
           error={errors.password?.message}
-          {...register('password', { required: 'La contraseña es requerida', minLength: { value: 8, message: 'Mínimo 8 caracteres' } })}
+          {...passwordRegister}
         />
         <button
           type="button"
